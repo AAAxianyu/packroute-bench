@@ -7,6 +7,7 @@ type: software
 authors:
   - name: PackRoute Bench contributors
 license: Apache-2.0
+repository-code: "https://github.com/AAAxianyu/packroute-bench"
 abstract: "A local tool that turns a packaging-shop workspace into resettable agent tasks with an independent judge, process criteria for repair tasks, offline replay and curated trajectory export."
 references:
   - type: data
