@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>PackRoute Bench · 两道工序争用空档</title>
+<style>
+__CSS__
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.machine{display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.machine:last-child{border:0;padding-bottom:0}
+.machine button{font-size:14px}
+.machine b{font:600 17px var(--mono)}
+.machine p{font:13px/1.8 var(--mono)}
+.calendar{display:grid;grid-template-columns:minmax(88px,15%) minmax(0,1fr);gap:10px 18px;align-items:center;margin:17px 0 5px}
+.axis{height:24px;position:relative;background:#f2f5f1;border-radius:3px}
+.axis i{position:absolute;top:3px;bottom:3px;border-radius:2px}
+.window{background:#cfdfd7;border-right:2px solid #0a674c}
+.held{background:#076448}
+.lostbar{background:repeating-linear-gradient(125deg,#ffd6b9,#ffd6b9 4px,#ad3a15 4px,#ad3a15 6px)}
+.reason{border-left:3px solid var(--warn);padding:4px 15px;margin-top:15px;background:var(--amber)}
+.subdued{opacity:.72}
+@media(max-width:850px){.duo{grid-template-columns:1fr;gap:0}.machine{grid-template-columns:64px 1fr auto;gap:6px}}
+@media(max-width:520px){.machine{grid-template-columns:minmax(0,1fr) auto}.machine p{grid-column:1/2}.machine button{grid-column:2/3;grid-row:1/3}.calendar{gap:7px}.machine b{font-size:16px}.calendar small{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand"><svg width="27" height="27" viewBox="0 0 27 27" aria-hidden="true"><rect x="1" y="1" width="25" height="25" rx="6" fill="#076448"/><path d="M6 8h11 M10 13h11 M6 18h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>PackRoute Bench <span>空档争用 · 本地练习</span></div><small>脚本对照 · 不计入模型实验或训练</small></div></header>
+<div id="privacy" hidden>私有材料。含订单、排程与源表明细，仅限本地查看，请勿分享。</div>
+<main>
+<div class="kicker" id="source"></div>
+<h1>同样缺两行，先补哪一道？</h1>
+<p>补回一行会占用设备。已有排程不动，每台机器只试最早能放入的空档，必须在下一道工序开工前完成。</p>
+<div class="row pad"><h2 id="state" role="status"></h2><button id="reset">重试</button></div>
+<div id="cards" class="duo"></div>
+<section><div class="row"><h2>两张工单的时间窗</h2><small>同一刻度 · 单位 tick</small></div>
+<div id="plot"></div>
+<p class="faint">浅色是允许作业的范围，右端为后序开工时刻。深绿表示已补入的工序，斜纹表示被占用挤掉的原有候选。时间窗内其他机台负荷由检查工具复算。</p>
+<div id="verdict" aria-live="polite"></div></section>
+<section><div class="row"><h2>用两种脚本重走一次</h2><small>只读取当时的公开消息</small></div>
+<p class="pad">按顺序补行时，只看当前订单，选择最早完工的设备。先调查两道时，优先处理可用机台更少的订单。两种脚本每次写入后都复查。无可用空档时保留部分交付。</p>
+<div id="scripts"></div></section>
+<section><h2>选择条件与复核</h2><p id="selection" class="pad"></p><p>这是按条件特意筛出的难例。无法由此估计争用的发生率。点击只会切换由原工具逐条执行、重新评分的分支，不会调用模型或改写工件。</p>
+<p class="pad">以下命令从发行包根目录运行。自建案例请替换 field-data/contention 为自己的生成目录。</p>
+<pre>packroute field verify-contention field-data/contention</pre>
+<details><summary>全部候选、操作分支与工单来源</summary><div id="records"></div></details></section>
+</main>
+<script type="application/json" id="payload">__EXAMPLE__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("payload").textContent), graph=data.graph, initial=graph.initial.options;
+const $=x=>document.getElementById(x),esc=x=>String(x??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const num=x=>Number(x).toLocaleString("zh-CN"),obj=x=>'<pre>'+esc(JSON.stringify(x,null,2))+'</pre>';
+const first=Math.min(...graph.windows.map(w=>w.ready)),last=Math.max(...graph.windows.map(w=>w.deadline));
+const name=r=>r.order+" 号 · 第 "+r.position+" 道";
+const same=(r,n,m)=>r.order===n&&r.machine===m;
+let branch=null,final=null;
+function display(){
+ const moves=final?.changes||branch?.first.changes||[];
+ const remaining=final?[]:(branch?.first.options||initial);
+ const blocked=branch&&!branch.continuations.length;
+ $("state").textContent=final?"两道都已补回，已复验并提交":blocked?"仅补回一道，另一道已无空档":branch?"已补回一道，选择下一台设备":"先选一道工序和可用机台";
+ $("cards").innerHTML=initial.map((before,i)=>{
+ const done=moves.find(x=>x.order===before.order),record=remaining.find(x=>x.order===before.order),win=graph.windows[i];
+ const options=Object.entries(before.times);
+ const live=record?Object.values(record.free_start).filter(x=>x!=null).length:0;
+ const badge=done?"已补入 "+done.machine:live+" 台可用";
+ let body='<section><div class="row"><h2>'+esc(name(before))+'</h2><span class="tag '+(!done&&!live?"bad":"")+'">'+esc(badge)+'</span></div><p class="faint pad">'+esc(before.expected_process)+' 最早允许开工 '+num(win.ready)+' tick<br>后序 '+esc(win.next.process)+' 于 '+num(win.deadline)+' tick 开工</p>';
+ for(const [machine,d] of options){
+ const t=done?(done.machine===machine?done.start:null):record.free_start[machine];
+ const lost=before.free_start[machine]!=null&&t==null&&!done;
+ const row=done&&done.machine!==machine?"已选其他机台":t!=null?num(t)+" → "+num(t+d):lost?"原空档已被占用":"无足够空档";
+ body+='<div class="machine '+(t==null&&!lost?'subdued':'')+'"><b>'+esc(machine)+'</b><p class="'+(lost?'bad':'')+'">'+esc(row)+'<br><small>工时 '+num(d)+' tick</small></p>';
+ if(t!=null&&!done)body+='<button class="primary" data-order="'+before.order+'" data-machine="'+esc(machine)+'" aria-label="为 '+esc(name(before))+' 选择 '+esc(machine)+'">选 '+esc(machine)+'</button>';
+ if(t!=null&&done)body+='<span class="tag">已占用</span>';
+ body+='</div>';
+ }
+ return body+'</section>'
+ }).join("");
+ const bar=(a,b,cls)=>'<i class="'+cls+'" style="left:'+100*(a-first)/(last-first)+'%;width:'+100*(b-a)/(last-first)+'%"></i>';
+ let pic='<div class="calendar">';
+ for(const win of graph.windows)pic+='<small>'+win.order+' 号时窗</small><div class="axis">'+bar(win.ready,win.deadline,"window")+'</div>';
+ for(const m of moves)pic+='<small>'+m.order+' · '+esc(m.machine)+'</small><div class="axis">'+bar(m.start,m.end,"held")+'</div>';
+ for(const cur of remaining){
+ const old=initial.find(o=>o.order===cur.order);
+ for(const [code,t] of Object.entries(old.free_start))if(t!==null&&cur.free_start[code]===null)pic+='<small class="bad">'+cur.order+' · '+esc(code)+'</small><div class="axis">'+bar(t,t+old.times[code],"lostbar")+'</div>';
+ }
+ $("plot").innerHTML=pic+'</div>';
+ let v='';
+ if(blocked){
+ const move=moves[0],other=remaining[0],deadline=graph.windows.find(w=>w.order===other.order).deadline;
+ const earliest=move.end+other.times[move.machine];
+ v='<p class="reason">'+esc(move.order+' 号占用 '+move.machine+' 至 '+num(move.end)+' tick。'+other.order+' 号还需 '+num(other.times[move.machine])+' tick。'+(earliest>deadline?'即使紧接开工，也会越过后序 '+num(earliest-deadline)+' tick。':'余下机台日历中已无连续空档。')+'其他合格设备也放不下。')+'</p>';
+ }else if(!branch)v='<p class="evidence">同时比较两行的可用机台数和最早完工时间。哪道工序只有一个选择？</p>';
+ if(branch){const result=final||branch.first;v+='<p class="pad">'+(final?"提交结果":"此时提交的结果")+'　<span class="tag '+(result.complete?"":"bad")+'">'+(result.complete?"完整交付":"部分完成 · 未通过")+'</span>　命中 '+result.hits+' / 2 · 旁改 '+(result.untouched?"0":"有")+'</p><details><summary>本分支的实际动作与工件摘要</summary>'+obj(result)+'</details>'}
+ $("verdict").innerHTML=v;
+}
+function choose(n,m){
+ if(!branch)branch=graph.branches.find(c=>same(c.first.changes[0],n,m));
+ else final=branch.continuations.find(c=>same(c.changes[1],n,m));
+ display();
+}
+$("cards").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ choose(Number(b.dataset.order),b.dataset.machine);
+ ($("cards").querySelector("button")||$("reset")).focus({preventScroll:true});
+});
+$("reset").onclick=()=>{branch=null;final=null;display();$("cards").querySelector("button")?.focus({preventScroll:true})};
+$("privacy").hidden=!data.private;
+$("source").textContent=data.source.title+" · 有意筛选的双漏行";
+$("selection").textContent="不同订单、非末道且共享合格机台的候选共 "+num(data.selection.candidates)+" 对。按订单和位置顺序取到第 "+num(data.selection.examined)+" 对，同时满足先选最早开工或最早完工均使另一道无法放入。";
+$("scripts").innerHTML=Object.entries(data.scripts).map(([id,c])=>{
+ const title=id==="greedy"?"顺序优先":"先查两项，稀缺优先";
+ const actions=c.events.map(e=>'<details><summary>步骤 '+e.seq+' · '+esc(e.response)+'</summary>'+obj(e)+'</details>').join("");
+ const cmd="packroute field verify-interact field-data/contention/case field-data/contention/"+id+" --anchor "+c.receipt.anchor+"\npackroute field replay field-data/contention/case field-data/contention/"+id+"/run --anchor "+c.receipt.seal;
+ return '<div class="row pad"><h3>'+title+'　'+c.receipt.steps+' 步 · 命中 '+c.receipt.hits+' / 2</h3><button data-script="'+id+'">查看'+title+'结果</button></div><details><summary>'+title+'的公开请求、原始动作、评分与复算命令</summary><pre>'+esc(cmd)+'</pre>'+actions+obj(c.score)+'</details>'
+}).join("");
+$("scripts").addEventListener("click",e=>{
+ if(!e.target.dataset.script)return;
+ branch=null;final=null;
+ for(const s of data.scripts[e.target.dataset.script].events)if(s.changes.length)choose(s.action.order,s.action.machine);
+ $("reset").focus({preventScroll:true});$("state").scrollIntoView({block:"start"});
+});
+$("records").innerHTML=obj({source:data.source,selection:data.selection,graph});
+display();
+</script>
+</body>
+</html>

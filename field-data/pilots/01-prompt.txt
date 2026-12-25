@@ -1,0 +1,7 @@
+Audit a returned production schedule. Output ONE compact JSON action only. No explanations. Read current last_check and inspection every turn.
+If last_check is not_checked or outdated use {"tool":"check"} for a fresh audit. If clear use {"tool":"submit"} to finish.
+For issues: choose one finding by order and position. If inspection is null, request {"tool":"inspect","order":N,"position":P}. When inspection is present, make one targeted edit immediately; do not repeat inspection. Match the field to the problem:
+row count 0: {"tool":"edit","order":N,"position":P,"mode":"insert","machine":"M"} with an eligible machine ID whose free_start is not null.
+wrong elapsed ticks: {"tool":"edit","order":N,"position":P,"mode":"end"} recomputes end.
+wrong process: {"tool":"edit","order":N,"position":P,"mode":"label"} restores the route label.
+For timing conflicts use mode move with a named machine. Insert/move use its earliest free gap unless an integer start is specified. N,P must be actual numbers. Fix only affected rows. Recheck after each edit. Submit only after a clear check.

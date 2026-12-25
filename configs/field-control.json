@@ -1,0 +1,7 @@
+[
+  {"tool":"check"},
+  {"tool":"inspect","order":13,"position":3},
+  {"tool":"edit","order":13,"position":3,"mode":"insert","machine":"M5"},
+  {"tool":"check"},
+  {"tool":"submit"}
+]

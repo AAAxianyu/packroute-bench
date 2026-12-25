@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PackRoute Bench · 排产复核</title>
+<style>
+:root{color-scheme:light;--fg:#112d2b;--dim:#526866;--green:#006650;--mint:#e3f4e8;--paper:#fff;--bg:#f4f6f3;--line:#d5deda;--red:#ac3817;--blush:#fdebdf;--bar:#087866;--old:#adbbb6;--hot:#dd7434;--chip:#edf2ee;--grid:#e9efeb;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;background:var(--paper);cursor:pointer;min-height:38px;border:1px solid var(--line);padding:7px 14px;border-radius:5px}
+button:hover,select:hover,summary:hover{color:var(--green);border-color:var(--green)}
+:focus-visible{outline:3px solid #bd7318;outline-offset:3px}
+header,.filters,.panel,.top{background:var(--paper)}
+header{border-bottom:1px solid var(--line)}
+.wrap,main,footer{width:min(1264px,92%);margin:auto}
+.wrap,.row,.brand,nav,.legend,.actions,.flag,.switch{display:flex;align-items:center;gap:15px}
+.wrap,.row{justify-content:space-between}
+.wrap{min-height:74px}
+.brand{font-weight:760;letter-spacing:-.6px;font-size:21px;gap:10px;white-space:nowrap}
+.brand b{color:var(--green);font-size:16px;font-weight:500;letter-spacing:0}
+.mark{display:grid;gap:3px;transform:skewX(-21deg);width:27px;margin-right:3px}
+.mark i{display:block;height:5px;width:20px;background:var(--green)}
+.mark i:nth-child(2){margin-left:6px;background:var(--hot)}
+nav{align-self:stretch;gap:18px}
+nav button{padding:0 3px;color:var(--dim);border:0;border-bottom:3px solid transparent;border-radius:0;font-weight:550}
+nav button[aria-current=true]{border-color:var(--green);color:var(--green)}
+small,.hint,.sub,footer,label{font-size:13px;color:var(--dim)}
+main{padding:28px 0}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:clamp(24px,2.5vw,34px);line-height:1.3;letter-spacing:-.7px}
+h2{font-size:20px;letter-spacing:-.3px;line-height:1.4}
+h3{font-size:16px}
+small{display:inline-block}
+.filters,.panel,.top{border:1px solid var(--line);border-radius:9px}
+.filters{display:grid;grid-template-columns:1.38fr 1fr 1fr 1fr;gap:18px;padding:16px 22px;margin-bottom:18px}
+.filters label,.orderlabel{display:flex;align-items:center;gap:12px;white-space:nowrap}
+select{font-weight:560;min-width:0;flex:1;font-size:14px;color:var(--fg)}
+.panel,.top{padding:24px 26px;margin-bottom:18px;min-width:0}
+.top{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:25px}
+.top .sub{margin-top:10px;overflow-wrap:anywhere}
+.flag{color:var(--green);font-weight:620;font-size:13px;gap:9px;margin-bottom:8px}
+.flag span{padding:3px 9px;border-radius:4px;background:var(--mint)}
+.fail,.bad{color:var(--red)}
+.fail span,.alert{background:var(--blush);color:var(--red)}
+.numbers{display:grid;grid-template-columns:repeat(3,1fr)}
+.numbers>div{border-left:1px solid var(--line);padding-left:clamp(15px,2vw,34px)}
+dt{font-size:13px;color:var(--dim)}
+dd{font-size:clamp(22px,2.4vw,34px);letter-spacing:-1px;font-weight:620;line-height:1.45}
+dd small{font-weight:400;letter-spacing:0;margin-left:4px}
+.panel>.row:first-child{margin-bottom:16px}
+.panel>.hint{margin:12px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(310px,1fr);gap:18px}
+.grid>.panel{margin:0}
+.grid{margin-bottom:18px}
+.mono,code,pre,.num{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+pre{margin:10px 0;padding:14px 18px;color:var(--fg);background:var(--chip);overflow:auto;max-height:350px;white-space:pre-wrap;border-radius:5px}
+.orderlabel select{min-width:96px}
+.timeline{position:relative;display:grid;grid-template-columns:96px 1fr;align-items:center;gap:0;margin:20px 0 14px}
+.track{position:relative;height:48px;border-top:1px solid var(--grid);background:repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px 25%)}
+.tlabel{display:flex;gap:7px;font-family:var(--mono);font-size:13px;align-items:baseline}
+.tlabel small{font-size:12px}
+.axis{display:flex;justify-content:space-between;font:11px/2 var(--mono);color:var(--dim)}
+.bar{position:absolute;top:10px;height:26px;min-height:0;padding:0;border:0;min-width:3px;border-radius:3px;background:var(--bar);color:white;white-space:nowrap;font:12px var(--mono);text-align:center}
+.bar:hover,.bar[aria-pressed=true]{color:white;box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--green);z-index:2}
+.bar.old{height:5px;top:40px;background:var(--old)}
+.bar.missing{background:repeating-linear-gradient(135deg,var(--blush) 0 4px,var(--red) 4px 6px);border:1px dashed var(--red)}
+.bar.hot{background:var(--hot)}
+.markline{position:absolute;top:0;bottom:0;border-left:2px dashed var(--red);z-index:1;pointer-events:none}
+.stop{position:absolute;top:0;bottom:0;background:var(--blush);border-left:1px solid var(--red)}
+.legend{font-size:12px;flex-wrap:wrap;gap:15px;color:var(--dim)}
+.legend span:before{content:"";display:inline-block;height:8px;width:13px;background:var(--bar);margin-right:5px}
+.legend .hot:before{background:var(--hot)}.legend .bad:before{background:var(--red)}.legend .old:before{background:var(--old)}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;text-align:left}
+td,th{padding:11px 13px 11px 0;border-bottom:1px solid var(--grid);text-align:left}
+th{font-weight:500;color:var(--dim);font-size:13px}
+tbody tr:last-child td{border:0}
+td button,.link{border:none;background:transparent;padding:0;color:var(--green);text-decoration:underline;text-underline-offset:4px;min-height:28px}
+tr.active{background:var(--mint)}
+.scroller{overflow:auto}
+.step{margin:16px 0 0;display:grid;grid-template-columns:95px minmax(0,1fr);gap:9px 10px}
+.step dd{font:13px/1.6 var(--mono);overflow-wrap:anywhere;letter-spacing:0}
+.step dt,.step dd{border-bottom:1px solid var(--grid);padding-bottom:9px}
+.action,details{border-top:1px solid var(--line)}
+details>summary{padding:14px 0;cursor:pointer;font-size:14px;font-weight:560;overflow-wrap:anywhere}
+details[open]{padding-bottom:10px}
+details p{margin-bottom:10px}
+summary b{font:13px var(--mono);color:var(--green);margin-right:10px}
+summary .hint{font-weight:400;margin-left:10px}
+.actions,.switch{flex-wrap:wrap;gap:8px}
+.switch{margin:0 0 18px}
+.actions button,.switch button{font-size:14px}
+.switch button[aria-pressed=true]{background:var(--fg);color:var(--paper);border-color:var(--fg)}
+.note,.alert{border-radius:5px;padding:13px 16px;font-size:14px;line-height:1.8;margin:14px 0;overflow-wrap:anywhere}
+.note{background:var(--mint)}
+.analysis{max-width:76ch;margin-top:10px;color:var(--dim)}
+footer{padding:0 0 30px;overflow-wrap:anywhere}
+@media(max-width:1024px){.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.wrap{flex-wrap:wrap}.wrap>small{display:none}.top{grid-template-columns:1fr}.numbers>div:first-child{border:none;padding:0}.numbers>div{padding-left:20px}nav{min-height:52px}}
+@media(max-width:680px){.wrap,main,footer{width:min(94%,100% - 26px)}main{padding-top:15px}.wrap{gap:2px;padding:13px 0 0}.wrap>nav{flex:1 1 100%;gap:0;justify-content:space-between;min-height:46px}nav button{font-size:13px}.filters{padding:12px;gap:8px}.filters label{display:block}.filters select{display:block;width:100%;padding:7px;margin-top:3px}.row{flex-wrap:wrap;gap:10px}.panel,.top{padding:16px;margin-bottom:12px}.grid{gap:12px;margin-bottom:12px}.top{gap:17px}.numbers>div{padding-left:10px}.timeline{grid-template-columns:76px 1fr}.tlabel{display:grid;gap:0}.axis{font-size:10px}.legend{gap:10px}summary .hint{display:block;margin:4px 0 0 25px}h2{font-size:18px}td,th{font-size:13px}.actions button,.switch button{font-size:13px;padding:6px 9px}.orderlabel select{min-width:68px}.step{grid-template-columns:82px 1fr}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--fg:#edf7f1;--dim:#b0c2ba;--green:#84ddbf;--mint:#1d4138;--paper:#142724;--bg:#0d1b1a;--line:#35504a;--red:#ffab87;--blush:#522e21;--bar:#147e6e;--old:#82938d;--hot:#b44e1a;--chip:#233a35;--grid:#2a403a}}
+@media print{header,nav,footer,.actions,.switch{display:none}.panel,.top{break-inside:avoid}.grid{display:block}.scroller,pre{overflow:visible;max-height:none}body{background:#fff}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>PackRoute <b>Bench</b></div>
+<nav aria-label="报告视图" id="nav"></nav><small>本地核验　/　packaging-v1</small>
+</div></header>
+<main id="main"><noscript>请启用本地 JavaScript 查看图表。所有原始证据也可通过命令行读取。</noscript></main>
+<footer id="foot"></footer>
+<script id="data" type="application/json">__PACKROUTE_DATA__</script>
+<script>
+"use strict";
+
+const D=JSON.parse(document.getElementById("data").textContent),one=id=>document.getElementById(id);
+const E=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pretty=x=>'<pre>'+E(JSON.stringify(x,null,2))+'</pre>';
+const num=v=>v==null?"—":Number(v).toLocaleString("zh-CN");
+const date=(time)=>time==null?"—":(time/1728000).toFixed(2);
+const scene={base:"原始排产",outage:"设备停机",rush:"急单插入"};
+const shops={tarigan:"Tarigan · 原始 V1",odd:"V1 · 奇数单",even:"V1 · 偶数单",first20:"V1 · 前 20 单",last20:"V1 · 后 20 单",lake:"Lake · 独立样例",local:"本地工作簿"};
+const cases={missing:"缺少工序",printing_m1:"印刷能力不足",wrong_step:"工序名有误",duration_tick:"工时多 1 tick",duplicate:"重复工序",reference:"参考解一",alternative:"参考解二"};
+const proc={P1:"印刷",P2:"一次覆膜",P2b:"二次覆膜",P3:"挤出",P4:"分切",P5:"制袋"};
+const titles={check:"检查旧表",repair:"点名返修",notice:"读取变更通知",plan:"编制排程",submit:"提交当前草稿",status:"检查现状",inspect:"查阅材料",undo:"撤销编排"};
+const reasons={no_submission:"未提交草稿",coverage:"工序覆盖不完整",capacity:"印刷能力不足",process:"工序名与路线不符",duration:"加工时长不符",unique:"排程行重复",outage:"未避开停机",rush:"缺少急单",round_limit:"轮次耗尽，未提交",script_end:"脚本结束，未提交",timeout:"运行超时",environment:"运行环境异常",machine:"设备不合格"};
+const tabs={runs:D.summary?"实跑复核":"运行复核",cases:"评分校准",...(D.extra.length?{extra:"补充实验"}:{}),...(D.summary?{summary:"实验矩阵"}:{})};
+let page="runs",current=D.runs[0],order=0,pos=1;
+function link(action,value,label,cls=""){return '<button class="'+cls+'" data-cmd="'+action+'" data-value="'+E(value)+'">'+E(label)+'</button>'}
+function toggle(action,value,label,active){return link(action,value,label).replace('<button','<button aria-pressed="'+active+'"')}
+function panel(title,content,control=""){return '<section class="panel"><div class="row"><h2>'+E(title)+'</h2>'+control+'</div>'+content+'</section>'}
+function table(head,rows){return '<div class="scroller" tabindex="0"><table><thead><tr>'+head.map(x=>'<th scope="col">'+E(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>'}
+function tr(cells,active=false){return '<tr'+(active?' class="active"':'')+'>'+cells.map(x=>'<td>'+x+'</td>').join("")+'</tr>'}
+function select(name,label,options,v,cls=""){return '<label class="'+cls+'">'+label+'<select id="'+name+'" aria-label="'+label+'">'+options.map(([key,text])=>'<option value="'+E(key)+'"'+(key===v?' selected':'')+'>'+E(text)+'</option>').join("")+'</select></label>'}
+function info(pairs){return '<dl class="step">'+pairs.map(([label,val])=>'<dt>'+E(label)+'</dt><dd>'+E(val)+'</dd>').join("")+'</dl>'}
+function details(name,x){return '<details><summary>'+E(name)+'</summary>'+pretty(x)+'</details>'}
+function metrics(xs){return '<dl class="numbers">'+xs.map(([label,val,unit])=>'<div><dt>'+E(label)+'</dt><dd>'+E(val)+'<small>'+E(unit)+'</small></dd></div>').join("")+'</dl>'}
+function filter(){
+ const m=current.meta;
+ if(page==="cases")return '<div class="switch">'+D.cases.map((c,i)=>toggle("case",i,cases[c.meta.case],c===current)).join("")+'</div>';
+ if(page==="extra")return '<div class="switch">'+D.extra.map((c,i)=>toggle("extra",i,c.meta.slot==="stress"?"单轮压力试验":c.meta.slot==="repair"?"局部返修":"交接 "+(i+1)+" · "+scene[c.meta.scenario],c===current)).join("")+'</div>';
+ if(!D.summary)return "";
+ const keys=k=>[...new Set(D.runs.map(r=>r.meta[k]))];
+ return (D.summary.totals.planned===12?'<div class="note">快检子集，12 次。仅含 Tarigan 原始 V1 的三场景、两组和前两次尝试。</div>':'')+'<section class="filters">' +select("shop","工作簿",keys("shop").map(x=>[x,shops[x]]),m.shop)+select("scenario","场景",keys("scenario").map(x=>[x,scene[x]]),m.scenario)+select("group","观察",[["A","A · 基本状态"],["B","B · 工序诊断"]],m.group)+select("seed","尝试",keys("seed").map((x,i)=>[x,"第 "+(i+1)+" 次 · "+x]),m.seed)+'</section>';
+}
+function intro(r,t){
+ const v=r.verdict,m=r.meta,q=v.quality,hit=v.evidence[0],controlled=page==="cases";
+ const err=(reasons[v.cause]||v.cause||"未通过复核");
+ const row=hit?.key;
+ const title=m.repair?.reason==="round_limit"?r.events.length+" 轮耗尽，未提交":v.passed?"可行，"+num(v.coverage.expected)+" 道工序全部排入":(row&&v.cause==="coverage"?row[0]+" 号单缺少第 "+row[1]+" 道工序":E(err));
+ const who=controlled?(m.case==="reference"||m.case==="alternative"?"参考流程 · 独立重评分":"受控错例 · 人工变换"):r.header.driver.kind==="script"?"诊断脚本":page==="extra"?"矩阵外模型实跑":"模型实跑";
+ const sub=controlled?(cases[m.case]+(["reference","alternative"].includes(m.case)?"":" · 演示性删改")+" · 材料来源 "+t.author):((r.header.driver.kind==="model"?"Qwen3-4B · MLX 4bit":"脚本")+"　/　"+scene[m.scenario]+"　/　"+r.events.length+" 次动作　/　"+r.header.run_id.slice(0,12));
+ let html='<section class="top"><div><div class="flag '+(v.passed?"":"fail")+'"><span>'+(v.passed?(controlled?"业务通过":"提交通过"):"未通过")+'</span>'+E(who)+'</div><h1>'+title+'</h1><p class="sub">'+E(sub)+'</p></div>';
+ html+=metrics([["有效覆盖",num(v.coverage.correct),"/ "+v.coverage.expected],["延期订单",num(q?.late),"单"],["完工时间",date(q?.makespan),"天"]])+'</section>';
+ if(!v.passed){
+  const text=hit?.source?"订单 "+hit.key[0]+" → 产品 "+hit.source.product_id+" → 路线 "+hit.source.route_id+" → "+hit.source.process+" "+(proc[hit.source.process]||""):"";
+  html+='<div class="alert">'+E(err)+'。'+E(text)+'　'+E(hit?.source?.route||"")+'<br>硬约束违例 '+v.violations+' 项。'+(q?"草稿可行，但尚未显式提交。":"仅对完整可行表计算质量。")+'</div>';
+ }
+ if(m.repair){
+  const z=m.repair,count=k=>r.events.filter(e=>e.action?.tool===k).length;
+  const keys=new Set(r.events.filter(e=>e.action?.tool==="inspect").map(e=>[e.action.order,e.action.position].join("/")));
+  const history="读取诊断 "+count("check")+" 次，"+(keys.size===1?"查同一行 ":"查看工序 ")+count("inspect")+" 次，返修 "+count("repair")+" 次。";
+  html+='<p class="note">模型定位，工具重排。以 tarigan-base-A-17 的提交为基础，评测端将 3 号单第 1 步缩短 1 tick，并删去 13 号单第 3 步二次覆膜。'+history+'返修操作与规则正确匹配 '+z.localized.length+' / '+z.expected.length+' 处，其他订单'+(z.untouched_orders_preserved?'保持原样':'发生变动')+'。最终返修'+(z.passed?'通过':'未通过')+'，不计入正式矩阵。</p>'+details("故障注入与修复前评分",z.before)+details("修复动作和工件差异",z);
+ }else if(page==="extra")html+='<p class="note">'+(m.slot==="stress"?"真实模型只获 1 轮预算，用于检查未提交和导出门槛。":"连续生产交接，每段重新建立模型上下文，前段提交是下一段唯一旧计划。")+'本次不计入正式矩阵。</p>';
+ return html;
+}
+function comparison(r,t){
+ if(!t.event)return "";
+ const e=t.event,cf=t.counterfactual,v=r.verdict;
+ const desc=e.kind==="outage"?"合成停机　"+e.machine+"　["+num(e.start)+", "+num(e.end)+") tick":"合成急单　"+e.insert.No+" 号单　释放 "+num(e.cut)+" tick，截止 "+num(e.due)+" tick";
+ const impact=v.impact;
+ const rows=[["旧计划 · 原规则",cf.before],["旧计划 · 事件生效",cf.unchanged],[page==="cases"?"当前候选 · 新规则":"当前草稿 · 新规则",v]];
+ return panel("事件前后",'<p class="hint">'+E(desc)+'。切点前已开工的工序冻结。</p>'+table(["核验对象","可行性","违例数","延期单数","总拖期 / tick"],rows.map(([name,x])=>tr([name,x.feasible?"可行":'<span class="bad">不可行</span>',x.violations,num(x.quality?.late),num(x.quality?.tardiness)])))+
+ (impact?'<p class="note">已调整 '+impact.changed+" 道原工序，新增 "+impact.added+" 道。原订单延期数变化 "+impact.late_delta+" 单。"+(impact.rush_on_time==null?"":"急单"+(impact.rush_on_time?"准时。":"延期。"))+"</p>":"")+details("查看原计划冲突及两份任务摘要",{base:cf.base_task,changed:cf.changed_task,evidence:cf.unchanged.evidence,handoff:t.handoff}));
+}
+function actionAt(r,j,k){
+ for(const e of [...r.events].reverse())if(e.changes.some(c=>c.key[0]===j&&c.key[1]===k))return e.seq;
+ return null;
+}
+function chart(r,t){
+ const job=t.orders.find(j=>j.order===order),steps=job.steps;
+ const find=(rows,i)=>rows.find(x=>x.order===order&&x.position===i);
+ const points=steps.map(s=>{
+   const actual=find(r.rows,s.position),old=find(t.old,s.position),ref=find(t.reference,s.position);
+   return {s,actual,old,ref,display:actual||old||ref,changed:old&&actual&&["start","end","machine"].some(k=>old[k]!==actual[k])};
+ });
+ const times=points.flatMap(p=>[p.display.start,p.display.end,...(p.old?[p.old.start,p.old.end]:[])]);
+ const base=Math.min(...times,job.due),right=Math.max(...times,job.due),range=Math.max(right-base,1);
+ const pct=n=>(n-base)*100/range;
+ const rect=x=>"left:"+pct(x.start)+"%;width:"+(x.end-x.start)*100/range+"%";
+ let svg='<div class="timeline"><span class="hint">相对天数</span><div class="axis">'+[0,.25,.5,.75,1].map(x=>'<span>'+date(base+x*range)+'</span>').join("")+'</div>';
+ const rows=[];
+ for(const p of points){
+  const i=p.s.position,a=p.actual,d=p.display,m=E(d.machine);
+  const txt=p.s.process+" / "+d.machine+"　"+d.start+" – "+d.end+" tick";
+  const act=actionAt(r,order,i),label=act?link("act",act,"动作 "+act):p.old&&a?"沿用旧表":"—";
+  const width=(d.end-d.start)*100/range,e=t.event;
+  const outage=e?.kind==="outage"&&e.machine===d.machine&&e.start<right&&e.end>base;
+  svg+='<span class="tlabel">'+E(p.s.process)+' <small>'+E(proc[p.s.process])+'</small></span><div class="track">'+(outage?'<i class="stop" style="'+rect({start:Math.max(base,e.start),end:Math.min(right,e.end)})+'"></i>':'')+
+  '<i class="markline" style="left:'+pct(job.due)+'%"></i>'+
+  (p.old?'<span class="bar old" style="'+rect(p.old)+'"></span>':'')+
+  '<button class="bar '+(!a?"missing":p.changed?"hot":"")+'" data-cmd="step" data-value="'+i+'" aria-pressed="'+(i===pos)+'" title="'+E(txt)+'" aria-label="'+E(txt)+'" style="'+rect(d)+'">'+(width>=15&&a?m:"")+'</button></div>';
+  rows.push(tr([link("step",i,i+" · "+p.s.process),a?m:'<span class="bad">缺失</span>',num(a?.start),num(a?.end),label],i===pos));
+ }
+ svg+='</div><div class="legend"><span>当前排程</span><span class="bad">截止线 / 缺失斜纹</span>'+(t.event?'<span class="old">旧计划</span><span class="hot">已调整</span>':'')+'</div>';
+ const choose=select("order","订单",t.orders.map(j=>[j.order,j.order+" 号"]),order,"orderlabel");
+ const target=points[pos-1],a=target.actual,s=target.s,o=target.old,loc=job.source,act=actionAt(r,order,pos);
+ const body=svg+table(["路线位置","设备","开始 / tick","结束 / tick","来源"],rows);
+ const inspect=info([["产品 / 路线",job.product+" / "+job.route],["颜色需求",job.colors+" 色"],["交期",num(job.due)+" tick"],["合格设备",Object.entries(s.durations).map(([m,d])=>m+" · "+num(d)).join("  /  ")+" tick"],["当前区间",a?a.machine+" ["+num(a.start)+", "+num(a.end)+")":"未安排"],...(o?[["原计划",o.machine+" ["+num(o.start)+", "+num(o.end)+")"]]:[]),["订单表",loc.order],["产品表",loc.product],["路线表",loc.route],["设备速度",t.cells[a?.machine]?.MinSpeed]]);
+ return '<div class="grid">'+panel("工序时间线",body,choose)+panel(s.process+" · "+proc[s.process],inspect+(act?'<div class="actions">'+link("act",act,"查看动作 "+act,"link")+'</div>':'')+(!a?'<p class="alert">斜纹借用参考计划标出缺失位置，不计入实际排程。</p>':'')+details("能力与工时来源",{job:job.source,machine:a?t.machines[a.machine]:null,source:a?t.cells[a.machine]:null,process:s.definition}))+'</div>';
+}
+
+
+function trace(r,t){
+ const logs=r.events.map(e=>{
+   const a=e.action||{},f=e.feedback;
+   const label=(titles[a.tool]||"非法动作")+(a.batch?" · 批次 "+a.batch:"")+(a.orders?" · 订单 "+a.orders:"");
+   return '<details id="act'+e.seq+'"><summary><b>'+String(e.seq).padStart(2,"0")+'</b>'+E(label)+'<span class="hint">'+(f.ok?"变动 "+e.changes.length+" 道，待处理 "+f.status.orders_needing_repair+" 单":E(f.error))+'　/　'+e.prompt_tokens+" + "+e.generation_tokens+' token</span></summary><h3>动作与反馈</h3>'+pretty({action:a,result:f.result,error:f.error,status:f.status})+details("变更行 · "+e.changes.length,e.changes)+details("实际请求、响应与状态摘要",{request:e.request,response:e.response,before:e.before,after:e.after,hash:e.hash,artifact:e.artifact})+'</details>';
+ }).join("");
+ const cmd=page==="cases"?(r.meta.task==="local"?"packroute sample TASK CASES":"packroute sample evidence/tasks/tarigan-base CASES"):page==="extra"?(r.meta.slot==="repair"?"packroute verify-repair evidence evidence/extra/repair":r.meta.slot==="stress"?"packroute replay evidence/tasks/tarigan-base evidence/extra/stress":"packroute verify-chain evidence/extra/chain"):!D.summary?"packroute replay TASK RUN":"packroute replay evidence/tasks/"+r.meta.task+" evidence/runs/"+r.meta.slot+" --anchor "+r.seal;
+ const body=info([["来源",t.title+" · "+t.author],["材料处理",t.changes],["任务摘要",t.id],["合同摘要",t.contract],["运行号",r.header?.run_id],["产物摘要",r.verdict.candidate_hash],["总拖期",r.verdict.quality?num(r.verdict.quality.tardiness)+" tick":"不可评估"],["时间原点",t.epoch+"　00:00 · 1 分钟 = 1,200 tick"]]);
+ return (logs?panel("动作记录",logs,"<small>完整输入 + 生成 token</small>"):"")+panel("证据与复算",body+'<pre>'+E(cmd)+'</pre><div class="actions">'+link("download",0,"保存本次证据 JSON")+(page==="runs"?link("case",0,"检查漏排错例"):"")+'</div><br>'+details("独立评分与约束证据",r.verdict)+details("原始工件行",r.rows)+details("工作簿校验值",t.files)+(r.header?details("运行头",r.header):""));
+}
+function matrix(){
+ const s=D.summary,a=s.groups.A,b=s.groups.B,p=s.paired,score=p.B_vs_A;
+ let html='<section class="top"><div><div class="flag"><span>'+(s.totals.planned===12?"快检子集，12 次":"正式矩阵，108 次")+'</span>配对种子 · 独立实跑</div><h1>通过 '+s.totals.passed+' / '+s.totals.planned+' 次</h1><p class="sub">快检包含在分母内。校准、交接及压力试验单列。</p></div>'+metrics([["可比配对",p.comparable,"组"],["逐行相同",p.identical_rows,"组"],["实际动作",s.totals.steps,"次"]])+'</section>';
+ const groupTable=o=>table(["组别","通过 / 实跑","首试通过 / 任务","至少一次 / 任务","动作","输入 token","未缓存输入 token","生成 token","复核 / 秒"],Object.entries(o).map(([name,x])=>tr([E(name),x.passed+" / "+x.actual,x.first_pass+" / "+x.tasks,x.any_pass+" / "+x.tasks,num(x.steps),num(x.prompt_tokens),num(x.suffix_tokens),num(x.generation_tokens),(x.replay_us/1e6).toFixed(3)])));
+ const d=s.diversity;
+ html+=panel("有效样本与重复记录",'<p class="analysis">'+d.successes+' 条合格记录覆盖 '+d.tasks+' 个任务。以任务和排程行共同去重，剩下 '+d.task_schedules+' 份排程。按工具及实参的完整动作序列去重，剩下 '+d.action_sequences+' 种。种子重复实跑不能视作独立工厂或等量新示范。</p>'+details("按计划顺序选取首条的正例索引",d.buckets));
+ html+=panel("观察条件",'<p class="analysis">B 组增加工序定位与拖期反馈，输入比 A 组多 '+num(b.prompt_tokens-a.prompt_tokens)+' token，动作数相差 '+(b.steps-a.steps)+' 次。未缓存输入扣除公共系统提示，未摊入一次性前缀预填。以下均为描述性结果。</p>'+groupTable(s.groups)+'<details><summary>按来源族与场景拆分</summary>'+groupTable(s.by_source)+groupTable(s.by_scenario)+'</details>');
+ html+=panel("同任务、同种子的质量比较",'<p class="analysis">只比较两组都可行的配对，依次比较延期单数、总拖期和完工时间，越小越好。下表差值为左侧减右侧，按配对求和。</p>'+table(["比较","更好","相同","更差","延期单差","拖期差 / tick","完工时间差 / tick"],[["B 对 A",score],["A 对参考一",p.A_vs_reference],["B 对参考一",p.B_vs_reference]].map(([title,x])=>tr([title,x.better,x.equal,x.worse,num(x.sum_delta.late),num(x.sum_delta.tardiness),num(x.sum_delta.makespan)])))+details("逐对质量差",p.pairs));
+ html+=panel("每个实验格",table(["工作簿 / 场景 / 组","计划","实际","评分","通过","部分","失败","不可评估","平均延期单数"],Object.entries(s.by_cell).map(([k,x])=>tr([E(k),x.planned,x.actual,x.scored,x.passed,x.partial,x.failed,x.unassessable,num(x.quality_means.late)]))))+
+ panel("全部实跑",table(["运行定位","结论","轮次","错误","延期订单","拖期 / tick","完工时间 / tick"],D.runs.map((r,i)=>tr([link("run",i,r.meta.slot),r.verdict.passed?"通过":E(r.verdict.level),r.events.length,r.meta.errors,num(r.meta.quality?.late),num(r.meta.quality?.tardiness),num(r.meta.quality?.makespan)]))));
+ return html;
+}
+function show(j,k){
+ one("nav").innerHTML=Object.entries(tabs).map(([key,title])=>link("nav",key,title).replace("<button",'<button aria-current="'+(page===key)+'"')).join("");
+ if(page==="summary"){one("main").innerHTML=matrix();return;}
+ const r=current,t=D.tasks[r.meta.task];
+ const first=r.verdict.evidence.find(e=>e.key)?.key;
+ const focus=first||(t.event?.target)||(t.event?.insert?[t.event.insert.No,1]:[13,3]);
+ const job=t.orders.find(x=>x.order===(j||focus[0]))||t.orders[0];
+ order=job.order;pos=Math.min(k||focus[1]||1,job.steps.length);
+ one("main").innerHTML=filter()+intro(r,t)+comparison(r,t)+chart(r,t)+trace(r,t);
+}
+function move(view,r){page=view;current=r;show();window.scrollTo(0,0)}
+document.addEventListener("change",e=>{
+ const id=e.target.id,val=e.target.value;
+ if(id==="order"){show(Number(val),1);one("order").focus({preventScroll:true});return}
+ if(!["shop","scenario","group","seed"].includes(id))return;
+ const meta={...current.meta,[id]:id==="seed"?Number(val):val};
+ const found=D.runs.find(r=>["shop","scenario","group","seed"].every(key=>meta[key]===r.meta[key]));
+ if(found)current=found;
+ show();one(id).focus({preventScroll:true});
+});
+document.addEventListener("click",e=>{
+ const btn=e.target.closest("button[data-cmd]");if(!btn)return;
+ const {cmd,value:v}=btn.dataset,i=Number(v);
+ if(cmd==="nav"){move(v,v==="summary"?D.runs[0]:D[v][0]);one("nav").querySelector('[aria-current="true"]').focus({preventScroll:true})}
+ if(cmd==="run")move("runs",D.runs[i]);
+ if(cmd==="case"||cmd==="extra"){const key=cmd==="case"?"cases":"extra";move(key,D[key][i]);document.querySelector('.switch button[aria-pressed="true"]').focus({preventScroll:true})}
+ if(cmd==="step"){show(order,i);document.querySelector('button.bar[aria-pressed="true"]').focus({preventScroll:true})}
+ if(cmd==="act"){const el=one("act"+i);el.open=true;el.querySelector("summary").focus();el.scrollIntoView({block:"center"})}
+ if(cmd==="download"){
+  const a=document.createElement("a"),file=new Blob([JSON.stringify({record:current,task:D.tasks[current.meta.task]},null,2)],{type:"application/json"});
+  a.href=URL.createObjectURL(file);a.download="packroute-"+(current.meta.slot||current.meta.case)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }
+});
+if(D.summary?.totals.planned===12)document.querySelector("header small").textContent="快检子集，12 次";
+one("foot").textContent=D.summary?"实验协议 SHA-256　"+D.summary.protocol:"单次复核视图 · 运行工具重放，不重新推理";
+show();
+</script>
+</body>
+</html>

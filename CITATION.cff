@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Please cite the software and the underlying datasets separately."
+title: PackRoute Bench
+version: 1.1.0
+date-released: "2026-12-14"
+type: software
+authors:
+  - name: PackRoute Bench contributors
+license: Apache-2.0
+abstract: "A local tool that turns a packaging-shop workspace into resettable agent tasks with an independent judge, process criteria for repair tasks, offline replay and curated trajectory export."
+references:
+  - type: data
+    title: Data for Flexible Packaging Scheduling
+    authors:
+      - family-names: Tarigan
+        given-names: Masmur
+    year: 2025
+    version: "1"
+    doi: 10.17632/h66hb89k6z.1
+    license: CC-BY-4.0

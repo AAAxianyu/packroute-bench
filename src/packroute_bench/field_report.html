@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>PackRoute Bench · 退单复核</title>
+<style>
+:root{--paper:#f5f6f2;--white:#fff;--ink:#162822;--muted:#526761;--teal:#076448;--line:#d8e1db;--pale:#e6f2e8;--warn:#a0350f;--amber:#fff0e4;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--paper);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.top,main,footer,#privacy{width:min(1160px,94%);margin:auto}
+.top,.row,.brand,nav,.rail,.switch,.status{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top{min-height:66px;justify-content:space-between}
+.brand{font-weight:740;letter-spacing:-.4px;font-size:19px;gap:10px}
+.brand span,small,.faint,dt,label,footer,.kicker{font-size:13px;color:var(--muted);font-weight:450;letter-spacing:0}
+.brand span{border-left:1px solid var(--line);padding-left:11px}
+a,button,select{font:inherit;color:inherit;border:1px solid #bccdc3;border-radius:6px;background:#fff;cursor:pointer;min-height:38px;padding:6px 13px;line-height:1.45;transition:background .15s, color .15s}
+button:hover,a:hover,select:hover{color:var(--teal);border-color:var(--teal);background:#f0f8f2}
+button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #2a71c8;outline-offset:3px}
+button[aria-pressed=true],.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+nav{gap:6px}
+nav button,nav a{border:none;border-radius:5px;font-size:14px;background:none;text-decoration:none}
+nav button[aria-pressed=true]{background:var(--pale);color:#07452e;font-weight:630}
+nav a{color:var(--muted)}
+[hidden]{display:none!important}
+#privacy{color:#803110;background:var(--amber);padding:12px 18px;border-left:4px solid var(--warn);margin-top:14px}
+main{padding-top:26px;min-height:70vh}
+h1,h2,h3,p,dl,dd,pre{margin:0}
+h1{font-size:clamp(25px,3.3vw,39px);font-weight:665;line-height:1.32;letter-spacing:-.6px;margin:6px 0 9px}
+h2{font-size:21px;line-height:1.4;font-weight:650}
+h3{font-size:16px;font-weight:630}
+p{max-width:78ch}
+.hero,.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px}
+.hero{align-items:center;margin-bottom:23px}
+.kicker{color:var(--teal);font-weight:600}
+.tag{padding:3px 7px;font-size:12px;font-weight:600;background:var(--pale);border-radius:4px;color:var(--teal);display:inline-block}
+.bad{color:var(--warn)}
+.tag.bad{background:var(--amber)}
+.ok{color:var(--teal)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats>div{padding:3px 0 3px 20px;border-left:1px solid #c7d6cc}
+.stats strong{font:640 27px/1.5 var(--mono);display:block;letter-spacing:-.8px}
+.stats em{font-size:16px;font-style:normal;font-weight:450;color:var(--muted)}
+section,.box,.selector{background:#fff;border:1px solid var(--line);border-radius:10px;min-width:0;padding:21px 23px;margin-bottom:17px}
+.selector{padding:13px 17px;display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.selector label{min-width:0;flex:1 1 94px}
+.selector label:nth-child(1){flex:1.45 1 146px}
+select{display:block;color:var(--ink);font-size:14px;margin-top:4px;max-width:100%;width:100%;padding-left:9px}
+.selector button{font-size:14px}
+.row{justify-content:space-between;gap:10px}
+.rail,.switch{gap:7px;margin-top:14px}
+.rail button,.switch button{font-size:13px;white-space:normal}
+.rail button{min-height:35px;padding:6px 9px}
+.rail .error{border-color:#e7a086;color:var(--warn);background:#fff7ef}
+.rail .error[aria-pressed=true]{background:var(--warn);color:#fff}
+.split{gap:16px}
+.split>section{min-width:0}
+.diff{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin:18px 0}
+.diff article{align-self:stretch;background:#f3f6f3;padding:14px 17px;border-radius:6px}
+.diff .problem{background:var(--amber)}
+.diff .success{background:var(--pale)}
+.diff b{display:block;font:600 clamp(17px,2vw,25px)/1.65 var(--mono);letter-spacing:-.5px}
+.diff p{font:14px/1.75 var(--mono)}
+.arrow{font-size:23px;color:var(--muted)}
+.evidence{font-size:14px;border-left:3px solid #43876b;padding-left:13px;margin:16px 0 8px}
+.evidence .faint{margin-top:4px}
+code,pre,.mono{font:13px/1.65 var(--mono)}
+pre{background:#f3f6f3;padding:13px 15px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;border-radius:6px;margin:10px 0}
+pre.action{background:#18362e;color:#e2f8ec}
+dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;align-items:center;border-bottom:1px solid #e7ece9}
+dl{margin:11px 0 15px}
+dd{font-size:14px;font-weight:560;text-align:right}
+aside{border-top:1px solid var(--line);margin-top:16px;padding-top:13px}
+summary{cursor:pointer;font-size:14px;padding:12px 0}
+summary:hover{color:var(--teal)}
+details{border-bottom:1px solid #e2e9e4}
+details:last-child{border-bottom:0}
+.pad{margin:14px 0}
+.scroll{overflow-x:auto;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+td,th{border-bottom:1px solid var(--line);padding:9px 13px;text-align:right;font-weight:450}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:3px}
+th{font-size:13px;color:var(--muted)}
+td button{font-size:13px;padding:5px 10px;min-height:32px}
+tr:last-child td{border:0}
+.track{width:120px;height:9px;background:#edf2ee;border-radius:2px;display:block;overflow:hidden}
+.track i{display:block;height:100%;background:#208165}
+.canvas{margin:17px 0;padding:17px;border:1px solid var(--line);border-radius:6px;background:#f7f9f7}
+.timeline{display:grid;gap:4px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.timeline div{border:1px solid #deebe0;background:var(--pale);border-radius:4px;text-align:center;padding:7px 0;min-width:0;font:14px/1.7 var(--mono)}
+.timeline .mark{border:2px solid var(--teal)}
+.timeline .lost{border:2px dashed #b94a1b;color:var(--warn);background:var(--amber)}
+footer{padding:4px 0 32px;word-break:break-word}
+@media(max-width:870px){.top{padding-top:13px;gap:9px}nav{width:100%;padding:0 0 9px;gap:3px}nav button,nav a{padding:6px 10px}
+.hero,.split{grid-template-columns:1fr;gap:0}.stats{margin-top:15px;max-width:425px}.selector button{flex:1 0 auto}}
+@media(max-width:570px){body{font-size:14px}main{padding-top:18px}.hero{margin-bottom:16px}.brand{font-size:17px}.brand span{font-size:12px}
+nav button,nav a{padding:5px 7px;min-height:38px;font-size:13px}.selector{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:11px}
+section,.box{padding:15px;margin-bottom:13px}.diff{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:13px 0}.diff article{padding:10px}.diff p{font-size:12px}.diff b{font-size:16px}
+.arrow{display:none}.stats strong{font-size:23px}.stats>div{padding-left:10px}.canvas{padding:9px}h2{font-size:18px}pre{font-size:12px;padding:10px}td,th{padding:8px}.row label{width:100%}.rail button{min-height:39px}}
+@media(prefers-reduced-motion:reduce){*{transition:none}}
+
+.markvalue{font-weight:730;background:#ffdabd;color:#872f13;padding:1px 3px;border-radius:3px}
+.success .markvalue{background:#bee5cd;color:#03422e}
+.aim{font-size:14px;color:#405b50;margin:0 0 15px}
+.track{display:inline-block;vertical-align:middle;margin-right:8px;width:80px}
+#lookup{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;max-width:600px}
+#lookup label{min-width:0}
+.casebrief{align-self:center;flex:1 0 225px;font-size:14px}
+@media(max-width:570px){.casebrief{grid-column:span 2}.selector .return{grid-column:span 2}.top{min-height:0}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand"><svg width="27" height="27" viewBox="0 0 27 27" aria-hidden="true"><rect x="1" y="1" width="25" height="25" rx="6" fill="#076448"/><path d="M6 8h11 M10 13h11 M6 18h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>PackRoute Bench <span>退单复核 · 1.1</span></div><nav id="nav" aria-label="复核页面"></nav></div></header>
+<div id="privacy" role="note" hidden>私有材料 · 文件内含原表、订单与操作明细，仅供本地查看，请勿分享或导出作公开样本。</div>
+<div id="heldout" role="note" hidden style="width:min(1160px,94%);margin:14px auto 0;color:#1f4d3a;background:#eaf5ef;padding:12px 18px;border-left:4px solid #076448">评审方合成留出材料 · 松浦、岚桥、白沙、栖禾为本项目评审侧原创合成工作簿（CC BY 4.0），用作留出；公开版本发布后不再作留出，下一轮留出另造。</div>
+<main id="content"><noscript>请启用本地 JavaScript，或用 packroute field replay 复算。</noscript></main>
+<footer id="foot"></footer>
+<script type="application/json" id="data">__PACKROUTE_FIELD__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),D=JSON.parse($("data").textContent),Runs=D.runs,S=D.summary;
+const esc=x=>String(x??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const obj=x=>esc(JSON.stringify(x,null,2)), json=x=>'<pre>'+obj(x)+'</pre>', detail=(title,x)=>'<details><summary>'+esc(title)+'</summary>'+json(x)+'</details>';
+const nt=x=>Number(x).toLocaleString("zh-CN"), tag=(text,yes=true)=>'<span class="tag'+(yes?'':' bad')+'">'+esc(text)+'</span>';
+const make=(action,value,text,active=false,cls="")=>'<button data-do="'+esc(action)+'" data-value="'+esc(value)+'" class="'+esc(cls)+'"'+(active===null?'':' aria-pressed="'+active+'"')+'>'+esc(text)+'</button>';
+const select=(id,label,options,value)=>'<label>'+esc(label)+'<select id="'+id+'">'+options.map(([key,title])=>'<option value="'+esc(key)+'" '+(String(key)===String(value)?'selected':'')+'>'+esc(title)+'</option>').join("")+'</select></label>';
+const kind={clean:"干净负控",duration:"工时偏差",process:"工艺误填",missing:"双行缺失",mixed:"混合退单",custom:"指定退单"};
+const control={blind:"盲交脚本",reachable:"可解脚本",transfer:"迁移脚本",example:"补行脚本",script:"本地脚本"};
+const tools={check:"初查",inspect:"调查",edit:"编辑",submit:"提交"},modes={label:"改工艺",end:"改结束",move:"移动",insert:"补行"};
+const trouble={round_limit:"轮次耗尽",timeout:"用时耗尽",generation_limit:"生成额度耗尽",script_end:"脚本结束",environment:"运行中断",infeasible:"业务不可行",unrepaired:"存在未修复行",missing_investigation:"调查链不完整",wrong_edit:"错改",no_clear_recheck:"缺少末次清查",collateral:"无关行被改动",no_initial_check:"缺少初查"};
+const exclusions={no_external_anchor:"未给独立封签",non_model:"脚本对照",incomplete:"交付不完整",reserved_or_unassigned:"留出或未分组",noisy_trace:"存在无效操作、重复读取或错值",private_or_unknown_license:"私有或授权未明",changed_sample:"示例原件已变",contrast:"独立观察实验"};
+const split={development:"开发来源",heldout:"留出来源",unassigned:"未分组"};
+const key=o=>o?.order+"/"+o?.position, ktitle=o=>"订单 "+o.order+" · 第 "+o.position+" 道",at=(rows,k)=>rows.find(o=>key(o)===k);
+const label=o=>D.cases[o.case].source.title.split(" / ")[0].replace("Data for Flexible Packaging Scheduling","Tarigan V1");
+const arm=x=>({A:"A 列头与行值",B:"B 逐项命名",C:"C 字段与复述"})[x]||x;
+const names=items=>[...new Set(items)],fmt=x=>String(x).padStart(2,"0");
+let previousModel=0,sourceFilter="all",typeFilter="all";
+let idx=0,loc="",step=1,page="case",lab="",change="base";
+const current=()=>Runs[idx],caseOf=()=>D.cases[current().meta.case];
+function go(n){
+ idx=n;if(!current().meta.control)previousModel=n;const r=current(),c=caseOf(),missing=c.event.edits.find(t=>t.kind==="missing");
+ loc=key(missing||c.event.edits[0]||c.clean[0]);lab=loc;change="base";step=focusStep(r,loc);page="case";
+}
+function focusStep(r,k){
+ const list=r.events.filter(e=>key(e.action)===k);
+ return (list.find(e=>e.action?.tool==="edit"&&!e.reply.ok)||list.find(e=>e.changes.length)||list[0]||r.events.at(-1))?.seq||1;
+}
+function options(r){
+ if(!S)return "";
+ const m=r.meta;
+ const pool=Runs.filter(q=>!q.meta.control);
+ if(m.control){
+   const why={blind:"只初查和提交",transfer:"重复使用工时修复序列",reachable:"复核端依据合法计划构造",example:"指定漏行，单独验证可在中段补回二次覆膜"}[m.control];
+   return '<div class="selector"><div class="casebrief">'+tag(control[m.control])+'　'+esc(label(m)+" · "+kind[m.kind]+" · "+why)+'。独立脚本，无模型推理，不计入实跑分母。</div>'+make("run",previousModel,"返回上次模型记录",null,"return")+'</div>';
+ }
+ const source=m.source;
+ const types=pool.filter(q=>q.meta.source===source);
+ const k=m.kind;
+ return '<div class="selector">'+
+ select("source","工作簿",names(pool.map(q=>q.meta.source)).map(src=>[src,label(pool.find(q=>q.meta.source===src).meta)]),source)+
+ select("kind","退单类型",names(types.map(q=>q.meta.kind)).map(t=>[t,kind[t]]),k)+
+ select("arm","观察视图",names(types.map(q=>q.meta.arm)).map(a=>[a,arm(a)]),m.arm)+
+ select("seed","推理种子",names(types.map(q=>q.meta.seed)).map(z=>[z,z]),m.seed)+
+ make("jump","success","看实跑修复",null)+make("jump","failure","看实跑失败",null)+
+ (Runs.some(q=>q.id==="example")?make("jump","example","看覆膜补行",null):"")+'</div>';
+}
+function labs(pairs){return '<dl>'+pairs.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+b+'</dd></div>').join("")+'</dl>'}
+function stat(k,v,n){return '<div><small>'+esc(k)+'</small><strong>'+esc(v)+(n==null?'':'<em> / '+esc(n)+'</em>')+'</strong></div>'}
+function rowCard(row,before,affected,hit){
+ const cls=affected?(before||!hit?"problem":"success"):"";
+ const field=(v,k)=>affected?.kind===k?'<span class="markvalue">'+esc(v)+'</span>':esc(v);
+ return '<article class="'+cls+'"><small>'+(before?"退回时":"终局草稿")+'</small>'+(row?'<b>'+field(row.process,"process")+' · '+esc(row.machine)+'</b><p>'+row.start+' → '+field(row.end,"duration")+' tick</p>':'<b class="bad">工序缺失</b><p>当前 0 行 · 应有 1 行</p>')+'</article>';
+}
+function story(r,c){
+ const m=r.meta,s=r.score,ctrl=m.control,before=at(c.draft,loc),after=at(r.rows,loc),orig=at(c.clean,loc);
+ const target=at(c.event.edits,loc), hit=s.hit_keys.some(k=>k.join("/")===loc);
+ const inspect=r.events.find(e=>key(e.action)===loc&&e.reply.ok&&e.action.tool==="inspect")?.reply.result;
+ const chosen=r.events.find(e=>e.seq===focusStep(r,loc)),edit=chosen?.action?.tool==="edit"?chosen:null;
+ const missing=target?.kind==="missing"; let title=target?(missing?(orig.process==="P2b"?"漏了一道二次覆膜":"交接表漏了一道工序"):(target.kind==="duration"?"结束时间提前了 1 tick":"现场工艺与路线表不符")):(c.event.edits.length?"查看未受损的工序":"交接表没有错误，可以直接放行吗？");
+ const text=target?(missing?(after?"补回 "+after.process+"，使用设备 "+after.machine+"。":"终局仍缺这道工序。"):(target.kind==="duration"?"结束时刻 "+before.end+" → "+after.end+" tick。1 tick 为 0.05 秒，用来测试工时边界。":"工艺 "+before.process+" → "+after.process+"。")):(s.edits.length?"有 "+s.edits.length+" 次实际写入。":"未改任何工序。");
+ if(m.kind==="mixed"&&missing&&s.hits===2&&!s.complete)title="修好两处记录，仍漏了一道工序";
+ if(missing&&hit&&s.complete)title=orig.process==="P2b"?"补回二次覆膜，前后工序未动":"漏行已补回，复验通过";
+ let intro=ktitle(orig)+" · "+text;
+ if(edit&&!edit.reply.ok)intro+=" 第 "+edit.seq+" 步尝试"+(modes[edit.action.mode]||"编辑")+"，被工具拒绝。";
+ const who=(ctrl?control[ctrl]+" · 不计入模型实跑":"Qwen3-4B 实跑 · "+arm(m.arm)+" · 种子 "+m.seed)+"　/　"+label(m)+" · "+split[m.split]+(m.split==="heldout"?" · 合成样例":"");
+ let out='<p class="aim">供数据工程师复核退回排程。核对每次调查和局部修改，判断哪些交互能成为训练候选。</p><div class="hero"><div><div class="kicker">'+esc(who)+'</div><h1>'+esc(title)+'</h1><p>'+esc(intro)+'</p></div><div><div class="row">'+tag((s.submitted?"已提交":"未提交")+" · "+(s.complete?"完整交付":"未通过交付"),s.complete)+tag(r.gate.eligible?"可筛选回合":"不入训练",r.gate.eligible)+'</div><div class="stats" style="margin-top:9px">'+stat("修复命中",s.targets?s.hits:"无故障",s.targets||null)+stat("实际操作",r.events.length,r.header.budget.rounds)+'</div></div></div>';
+ out+=options(r);
+ const pivots=c.event.edits.map(e=>make("loc",key(e),e.order+" / "+e.position+" · "+({missing:"漏行",duration:"工时",process:"工艺"})[e.kind],key(e)===loc)).join("");
+ out+='<div class="split"><section><div class="row"><h2>'+esc(ktitle(orig))+'</h2>'+select("loc","查阅工序",c.clean.map(o=>[key(o),key(o)+" · "+o.process]),loc)+'</div>'+
+ (pivots?'<div class="switch">'+pivots+'</div>':'')+
+ '<div class="diff">'+rowCard(before,true,target,hit)+'<span class="arrow" aria-hidden="true">→</span>'+rowCard(after,false,target,hit)+'</div>';
+ const j=c.orders.find(j=>j.order===orig.order);
+ out+='<div class="evidence"><h3>'+(inspect?'第 '+r.events.find(e=>e.reply.result===inspect).seq+' 步查到的现场证据':'本行未被调查')+'</h3>';
+ if(inspect){
+   const mismatch=inspect.mismatches;
+   const data=Array.isArray(mismatch)?mismatch:mismatch.rows.map(row=>Object.fromEntries(mismatch.columns.map((k,i)=>[k,row[i]])));
+   out+='<p>'+esc(data.map(d=>({row:"登记行数",end:"结束时刻",process:"工艺",occupied:"占用",precedence:"最早开工"})[d.field]+"　实有 "+d.actual+"，应为 "+d.expected+(d.field==="end"?" tick":"")).join(" · ")||"该位置无异常")+'</p>';
+   if(inspect.free_start)out+='<p>'+esc("可用起点（tick）　"+Object.entries(inspect.free_start).map(([m,t])=>m+" "+(t??"无空档")).join("　"))+'</p>';
+   out+='<p class="faint">订单 '+esc(inspect.order_cell)+'　路线 '+esc(inspect.route)+(inspect.speed_cell?'　速度 '+esc(inspect.speed_cell):'')+'</p>';
+ }else out+='<p class="faint">复核端可见原表 '+esc(j.source.route)+'。当前轨迹没有这次取证。</p>';
+ out+='</div>';
+ if(edit)out+='<aside><h3>第 '+edit.seq+' 步 · '+(ctrl?'脚本指令':'模型实际输出')+'</h3><pre class="action">'+esc(edit.response)+'</pre>'+(edit.reply.ok?'<p class="ok">写入成功 · 草稿版本 '+edit.reply.result.revision+'</p>':'<p class="bad">未写入 · '+(missing&&edit.action.mode==="label"?"当前行缺失，不能直接改工艺。 ":"")+esc(edit.reply.error)+'</p>')+'</aside>';
+ out+=detail("交接前的合法原行，仅复核端可见",orig)+'</section>';
+ const v=yes=>tag(yes?"通过":"未通过",yes);
+ const end=s.business.quality;
+ out+='<section><div class="row"><h2>独立复核</h2>'+tag(s.complete?"完整交付":"交付失败",s.complete)+'</div>'+labs([
+ ["退回时业务可行",c.initial.feasible?"是":"否"],["终局业务可行",v(s.feasible)],["调查与写入关联",v(s.investigated&&s.initial_check)],["旁改行数",String(s.collateral.length)],["末次清查",v(s.rechecked)],["提交",s.submitted?"已提交":esc(trouble[s.reason]||s.reason)],["无效调用 / 重复读取",s.invalid.length+" / "+s.repeat_reads.length]
+ ])+'<h3>'+tag(r.gate.eligible?"进入逐轮筛选":"排除训练",r.gate.eligible)+'</h3><p class="pad faint">'+esc(r.gate.eligible?"仅保留有工单证据的有效调查与编辑，按消息去重并隔离留出请求。":r.gate.exclusions.map(x=>exclusions[x]||x).join("、"))+'</p>';
+ if(end&&end.late!=null)out+='<p class="faint">终局延期 '+end.late+' 单。可行性不保证准时。</p>';
+ if(s.failures.length)out+='<p class="faint">'+esc(s.failures.map(f=>trouble[f]||f).join("、"))+'</p>';
+ out+='</section></div>';
+ return out;
+}
+
+
+function comparison(r){
+ if(!D.contrast||!S||r.meta.control)return "";
+ const opposite=Runs.find(q=>q.meta.arm!==r.meta.arm&&q.meta.case===r.meta.case&&q.meta.seed===r.meta.seed);
+ if(!opposite)return "";
+ const a=r.meta.arm==="B"?r:opposite,b=r.meta.arm==="C"?r:opposite;
+ function changed(e){return e.request[1].content.slice(e.original[1].content.length).trim()}
+ const c=b.events.find(e=>changed(e).startsWith("The operation row"))||b.events.find(e=>changed(e));
+ let text='<section><div class="row"><h2>相同任务 · 两种观察</h2>'+make("run",Runs.indexOf(opposite),"切换至 "+arm(opposite.meta.arm),null)+'</div>';
+ if(c){
+ const left=a.events[c.seq-1];
+ const same=left&&JSON.stringify(left.original)===JSON.stringify(c.original);
+ text+='<p class="pad">C 在第 '+c.seq+' 步收到的额外复述如下。'+(same?'此步的原始观测与 B 完全一致。':'两条轨迹可能已分叉，此处按同一任务并列，具体上下文见逐步核对。')+'</p><pre>'+esc(changed(c))+'</pre>';
+ if(same)text+='<div class="diff"><article><small>B 的实际回复</small><p>'+esc(left.response)+'</p></article><span class="arrow">/</span><article><small>C 的实际回复</small><p>'+esc(c.response)+'</p></article></div>';
+ }else text+='<p class="pad">这次没有需要复述的现场差异。</p>';
+ return text+labs([a,b].map(q=>[arm(q.meta.arm),tag(q.score.complete?"完整交付":"未交付",q.score.complete)+"　"+q.events.length+" 步 · 命中 "+q.score.hits+"/"+q.score.targets]))+'</section>';
+}
+function trace(r){
+ let out='<section id="trace"><div class="row"><h2>逐步核对</h2><small>'+esc(r.id)+' · '+r.events.length+' 步</small></div>';
+ out+='<div class="rail">'+r.events.map(e=>make("step",e.seq,fmt(e.seq)+" "+(e.action?.tool==="check"&&e.seq>1?"复验":tools[e.action?.tool]||"未知"),step===e.seq,e.reply.ok?"":"error")).join("")+'</div>';
+ const e=r.events[step-1];
+ if(e)out+='<div class="pad"><div class="row"><h3>步骤 '+step+' · '+esc(e.action?.order?ktitle(e.action):tools[e.action?.tool]||"无效调用")+'</h3><small>输入 '+nt(e.prompt_tokens)+' · 生成 '+e.generation_tokens+' token · '+nt(e.elapsed_ms)+' ms</small></div><pre class="action">'+esc(e.response)+'</pre>'+json(e.reply)+detail("变更前后 · "+e.changes.length+" 行",e.changes)+detail("实际请求、响应与链式摘要",e)+'</div>';
+ out+='</section>';
+ const scripts=r.meta.control,folder=D.contrast?"contrast":"official",heading=D.contrast?"field contrast":"field";
+ const path=!S?"work/case work/run":r.id==="example"?"field-data/p2b/case field-data/p2b/run":"field-data/"+folder+"/cases/"+r.meta.case+" field-data/"+folder+"/"+(scripts?"controls/":"runs/")+r.id;
+ const c=caseOf(),cmd="packroute "+heading+" replay "+path+" --anchor "+r.receipt.seal;
+ out+='<section><div class="row"><h2>材料与复算</h2>'+make("download","json","保存本条复核 JSON",null)+'</div><p class="faint pad">'+esc(c.source.author)+" · "+esc(c.source.title)+" · "+esc(c.source.license)+'</p><p class="faint">'+(S?'从发行包根目录执行。自建批次请替换目录前缀。':'将 work/case、work/run 分别替换为创建的任务和运行目录。')+' 命令会重新执行动作与评分，无需模型。</p><pre>'+esc(cmd)+'</pre>'+
+ detail("原件来源和版本",c.source)+detail("运行头与预算",r.header)+detail("退单事件与初始评分",{event:c.event,score:c.initial})+
+ detail("步骤关联与独立评分",r.score)+detail("训练候选判定",r.gate)+detail("终局工件 · "+r.rows.length+" 行",r.rows)+'</section>';
+ return out;
+}
+function table(headers,rows){
+ return '<div class="scroll" tabindex="0"><table><thead><tr>'+headers.map(t=>'<th scope="col">'+esc(t)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+function group(group,names={}){
+ return table(["分组","交付 / 总数","完成比例","业务可行","命中 / 目标","复验通过","无效调用","总步数"],Object.entries(group).map(([k,t])=>[
+ esc(names[k]||k),t.complete+" / "+t.planned,'<span aria-hidden="true" class="track"><i style="width:'+(100*t.complete/t.planned)+'%"></i></span>'+((100*t.complete/t.planned).toFixed(1))+'%',t.feasible,t.targets?t.hits+" / "+t.targets:"—",t.rechecked,t.invalid,t.steps]));
+}
+function sample(rows){
+ const sums=Object.fromEntries(["feasible","hits","targets","complete","rechecked","invalid","steps"].map(k=>[k,rows.reduce((n,r)=>n+(r[k]||0),0)]));
+ return {planned:rows.length,...sums}
+}
+function matrix(){
+ const t=S.totals,g=S.groups,p=S.paired,h=D.counts,alt=D.contrast,letters=alt?["B","C"]:["A","B"];
+ const main=S.attempts.filter(r=>r.split==="heldout"&&(alt?["mixed","missing"].includes(r.kind):r.kind!=="clean"));
+ const first=sample(main),byarm=Object.fromEntries(letters.map(k=>[arm(k),sample(main.filter(r=>r.arm===k))]));
+ let out='<div class="hero"><div><div class="kicker">'+(alt?"独立观察实验 · 全留出":"正式配对实验 · 开发与留出分列")+'</div><h1>'+(alt?"含缺行的退单能完整交付吗？":"留出样例发生故障，能交付几次？")+'</h1><p>'+esc(alt?"B 和 C 同用结构化视图。C 只复述已公开的现场事实。这里仅统计双漏行与混合退单。":"排除无需改动的干净表，仅看两份独立合成工作簿的故障任务。A 以列头加行值呈现，B 把相同字段逐项命名。")+'</p></div><div class="stats">'+stat(alt?"含缺行 · 完整交付":"留出故障 · 完整交付",first.complete,first.planned)+stat("故障行命中",first.hits,first.targets)+'</div></div>';
+ out+='<section><h2>'+(alt?"含缺行 · 分视图":"留出故障 · 分视图")+'</h2>'+group(byarm)+'</section><div class="row pad"><h2>全部实跑 · '+t.planned+' 次</h2><small>含干净负控 '+g.kind.clean.planned+' 次，共完成 '+t.complete+' 次</small></div>';
+ if(alt){
+  const seen=g.first_missing_arms,by=g.one_seed,pr=g.contains_missing_pairs;
+  out+='<section><h2>首次看到缺行后，下一步做了什么？</h2>'+table(["观察","含缺行","看到缺行","当即补入","尝试改标签","其他或未看到"],letters.map(k=>{
+  const v=seen[k];return [arm(k),v.total,v.inspected,v.inserted,v.by_mode.label||0,v.total-v.inserted-(v.by_mode.label||0)]
+  }))+'<p class="faint">含缺行合计 '+pr.pairs+' 对，仅 B 交付 '+pr.B_only+' 对，仅 C 交付 '+pr.C_only+' 对，两者均通过 '+pr.both+' 对，均未通过 '+pr.neither+' 对。</p>';
+  out+=table(["仅看一个种子","B 交付 / 尝试","C 交付 / 尝试","B 无效调用","C 无效调用"],Object.entries(by).map(([seed,item])=>[seed,...letters.map(k=>item.by_arm[k].complete+" / "+item.by_arm[k].planned),item.by_arm.B.invalid,item.by_arm.C.invalid]))+'</section>';
+ }
+ out+='<section><h2>按问题数量拆开看</h2>'+group(g.kind,kind)+group(g.arm,Object.fromEntries(letters.map(l=>[l,arm(l)])))+'<p class="faint">同任务同种子共 '+p.pairs+' 对，动作完全相同 '+p.same_actions+' 对，终局排程相同 '+p.same_rows+' 对。两臂都交付 '+p.both+' 对，都未交付 '+p.neither+' 对。仅 '+letters[0]+' 完成 '+p[letters[0]+"_only"]+' 对，仅 '+letters[1]+' 完成 '+p[letters[1]+"_only"]+' 对。有限样例，不能推断其他工厂或模型的结果。</p></section>';
+ out+='<section><h2>'+(alt?"按来源复核":"来源与脚本对照")+'</h2>'+group(g.source,Object.fromEntries(Runs.map(r=>[r.meta.source,label(r.meta)])))+group(g.split,split);
+ if(!alt)out+=group(g.control,control)+'<p class="faint">脚本单独计。盲交只查即交，迁移复用同源工时修复动作，可解脚本由复核端读取原表构造。交互臂和脚本都接受相同终局评分。</p>';
+ out+='</section>';
+ if(h)out+='<section><h2>交互能用于训练吗？</h2>'+labs([["实跑记录 / 独立失败分析",h.interactions+" / "+h.failures],["通过轨迹门槛 / 对应回合",h.training_runs+" / "+h.qualified_turns],["有目标证据的回合 / 去重",h.targeted_turns+" / "+h.targeted_unique],["与留出重复，被阻断",String(h.blocked_unique)],["最终训练消息 / 留出请求交集",h.training_unique+" / "+h.training_request_overlap]])+'<p class="faint">只用已授权开发来源中的完整、干净交付。排除通用步骤，按完整消息去重，再排除与留出请求或完整消息相同的项。查看 training.jsonl 的 members 可追溯每个样本的原始运行和步骤。</p></section>';
+ const options=names(Runs.map(r=>r.meta.source)).map(v=>[v,v==="example"?"额外覆膜示例":label(Runs.find(r=>r.meta.source===v).meta)]);
+ const list=Runs.map((r,i)=>({r,i})).filter(({r})=>(sourceFilter==="all"||r.meta.source===sourceFilter)&&(typeFilter==="all"||(typeFilter==="script"?r.meta.control:!r.meta.control&&r.score.complete===(typeFilter==="pass"))));
+ out+='<section><h2>逐次证据 · '+list.length+' 条</h2><div id="lookup">'+select("sourceFilter","来源",[["all","全部来源"],...options],sourceFilter)+select("typeFilter","记录类型",[["all","全部记录"],["pass","实跑通过"],["fail","实跑失败"],...(alt?[]:[["script","独立脚本"]])],typeFilter)+'</div>';
+ if(!alt)out+='<p class="faint">带星号的是独立脚本，均不进入实跑分母。额外覆膜示例也不计入三组脚本。</p>';
+ out+=(list.length?table(["类型","工作簿","退单","视图 / 对照","种子","命中","完整交付","查看"],list.map(({r,i})=>[
+ r.meta.control?"脚本 *":"实跑",esc(label(r.meta)),esc(kind[r.meta.kind]),esc(control[r.meta.control]||arm(r.meta.arm)),r.meta.control?"—":r.meta.seed,r.score.targets?r.score.hits+" / "+r.score.targets:"—",tag(r.score.complete?"通过":"未通过",r.score.complete),make("run",i,"复核",null).replace("<button ",'<button aria-label="复核 '+esc(r.id)+'" ')])):'<p class="pad">本组没有符合条件的记录，请切换筛选。</p>')+detail("汇总原件 · 含分组、成本和每对差异",S)+'</section>';
+ return out;
+}
+function demo(){
+ const c=caseOf(),o=at(c.clean,lab),missing=change==="remove",short=change==="shorten",lost=missing||short;
+ const group=c.clean.filter(row=>row.order===o.order);
+ const after=missing?null:short?{...o,end:o.end-1}:o;
+ const text=missing?"少了一行，无法核销这道工序。":short?"实际历时比设备工时少 1 tick。":"本行存在且工时与合法交接件一致。";
+ return '<div class="hero"><div><div class="kicker">浏览器练习 · '+esc(label(current().meta))+'</div><h1>漏一行，会发生什么？</h1><p>从交接前的合法排程开始，在内存中试改一行。更换工序会恢复原件。这些操作不会改写任何实跑记录。</p></div><div class="stats">'+stat("已登记工序",c.clean.length-Number(missing),c.clean.length)+stat("本行工时差 / tick",missing?"—":short?"−1":0)+'</div></div>'+
+ '<section><div class="row"><h2>'+esc(ktitle(o))+'</h2>'+select("lab","选择工序",c.clean.map(row=>[key(row),key(row)+" · "+row.process]),lab)+'</div>'+
+ '<div class="canvas"><div class="timeline">'+group.map(r=>'<div class="'+(key(r)===lab?(lost?"lost":"mark"):"")+'">'+esc(key(r)===lab&&missing?"缺":r.process)+'<br><small>'+esc(r.machine)+'</small></div>').join("")+'</div></div>'+
+ '<div class="switch">'+make("change","remove","删除本行",missing)+make("change","shorten","结束提前 1 tick",short)+make("change","base","恢复原行",!lost)+'</div>'+
+ '<div class="diff">'+rowCard(o,false,false,false).replace("终局草稿","合法交接行")+'<span class="arrow">→</span>'+rowCard(after,false,lost,!lost).replace("终局草稿","练习草稿")+'</div><div role="status">'+tag(lost?"退回":"本行正常",!lost)+'　'+esc(text)+'</div>'+
+ '<aside><p class="faint">这里只对比当前行的存在性与时长。完整约束、冻结范围、反馈和交付仍需用 CLI 复算。'+(c.frozen.some(t=>t.join("/")===lab)?"本行属于冻结区，正式事件会拒绝修改。":"")+'</p></aside></section>';
+}
+
+
+function show(focusId,action,value){
+ $("nav").innerHTML=make("page","case","现场复核",page==="case")+(S?make("page","matrix","配对实验",page==="matrix"):"")+make("page","demo","动手改表",page==="demo")+(D.related?(D.contrast?'<a href="report.html">首轮 A/B ↗</a>':'<a href="contrast.html">独立 B/C ↗</a>'):"")+(D.legacy?'<a href="contention/index.html">空档争用 ↗</a><a href="../evidence/derived/report.html">1.0 归档 ↗</a>':'');
+ $("content").innerHTML=page==="case"?story(current(),caseOf())+comparison(current())+trace(current()):page==="matrix"?matrix():demo();
+ $("foot").textContent=!S?"独立复核 · 仅本机浏览，复算不重新推理":page==="case"&&current().id==="example"?"独立脚本 · 未纳入配对协议，封签 SHA-256　"+current().receipt.seal:"协议 SHA-256　"+S.protocol;
+ if(focusId)$(focusId)?.focus({preventScroll:true});
+ if(action)[...document.querySelectorAll("button")].find(b=>b.dataset.do===action&&b.dataset.value===value)?.focus({preventScroll:true});
+}
+document.addEventListener("change",evt=>{
+ const {id,value}=evt.target;
+ if(id==="sourceFilter")sourceFilter=value;
+ else if(id==="typeFilter")typeFilter=value;
+ else if(id==="loc"){loc=value;step=focusStep(current(),loc)}
+ else if(id==="lab"){lab=value;change="base"}
+ else if(["source","kind","seed","arm"].includes(id)){
+ const i=Runs.findIndex(r=>!r.meta.control&&r.meta.source===$("source").value&&r.meta.kind===$("kind").value&&r.meta.arm===$("arm").value&&String(r.meta.seed)===$("seed").value);
+ if(i>=0)go(i)
+ }
+ show(id);
+});
+document.addEventListener("click",evt=>{
+ const el=evt.target.closest("button[data-do]");if(!el)return;
+ const {do:a,value:v}=el.dataset;
+ if(a==="download"){
+  const url=URL.createObjectURL(new Blob([JSON.stringify({record:current(),workspace:caseOf()},null,2)],{type:"application/json"}));
+  const dl=document.createElement("a");dl.download="packroute-"+current().id+".json";dl.href=url;dl.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
+ }
+ if(a==="page")page=v;
+ if(a==="loc"){loc=v;step=focusStep(current(),loc)}
+ if(a==="step"){step=Number(v);const k=key(current().events[step-1]?.action);if(at(caseOf().clean,k))loc=k}
+ if(a==="run")go(Number(v));
+ if(a==="change")change=v;
+ if(a==="jump"){
+ const choices=Runs.map((r,i)=>({r,i})).filter(({r})=>v==="example"?r.id==="example":!r.meta.control&&r.score.targets&&(v==="success"?r.score.complete:!r.score.complete));
+ const i=(choices.find(({i,r})=>i!==idx&&r.meta.case!==current().meta.case)||choices.find(({i})=>i!==idx)||choices[0])?.i??-1;
+ if(i<0){page="matrix"}else go(i)
+ }
+ show(null,a,v);
+ if(["run","jump"].includes(a)){
+ const title=document.querySelector("h1");title.tabIndex=-1; title.focus({preventScroll:true})
+ }
+ if(["page","run","jump"].includes(a))window.scrollTo(0,0);
+ if(a==="step")$("trace").scrollIntoView({block:"start"});
+});
+$("privacy").hidden=!D.private;
+$("heldout").hidden=!D.heldout;
+$("foot").textContent=S?"协议 SHA-256　"+S.protocol:"独立复核 · 仅本机浏览，复算不重新推理";
+const preferred=Runs.findIndex(r=>D.contrast?r.meta.arm==="C"&&r.meta.kind==="mixed":r.id==="hold1-mixed-B-17");
+go(preferred>=0?preferred:0);show();
+</script>
+</body>
+</html>

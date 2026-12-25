@@ -1,0 +1,8 @@
+{
+  "version":1,
+  "sources":[
+    {"name":"tarigan","split":"development","task":"tarigan/task","plan":"tarigan/plan.json"},
+    {"name":"hold1","split":"heldout","task":"hold1/task","plan":"hold1/plan.json"},
+    {"name":"hold2","split":"heldout","task":"hold2/task","plan":"hold2/plan.json"}
+  ]
+}

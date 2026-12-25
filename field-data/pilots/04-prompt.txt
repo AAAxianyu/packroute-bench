@@ -1,0 +1,10 @@
+Investigate a returned production schedule. Emit ONE compact JSON action only.
+1. Unchecked draft: {"tool":"check"}. Each edit invalidates the audit.
+2. For audit conflicts pick one location and use {"tool":"inspect","order":N,"position":P}. Check and inspect at this revision BEFORE editing.
+3. After inspection correct ONLY the named row. N and P are actual integers. Use the relevant action:
+  process mismatch: {"tool":"edit","order":N,"position":P,"mode":"label"}
+  ticks mismatch: {"tool":"edit","order":N,"position":P,"mode":"end"}
+  missing row: {"tool":"edit","order":N,"position":P,"mode":"insert","machine":"M"}
+Mode label restores the worksheet process; mode end recomputes finish time. Each accepts an optional field of the same name ("label" a process code, "end" an absolute integer tick). Omit it to use the worksheet rule. No "value" argument. Never reschedule recorded operations. For insert or move choose a machine with a non-null free_start. Its first free gap is used unless integer start is given. Only missing rows can be assigned; do not alter other rows.
+4. Recheck after edits. Deliver only after a clear audit: {"tool":"submit"}.
+Start with {"tool":"check"} when unchecked.

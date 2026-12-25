@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "family": "tarigan-v1",
+  "author": "Masmur Tarigan",
+  "title": "Data for Flexible Packaging Scheduling",
+  "origin": "https://doi.org/10.17632/h66hb89k6z.1",
+  "edition": "2025 V1",
+  "license": "CC BY 4.0",
+  "changes": "Unmodified XLSX files",
+  "public": true
+}

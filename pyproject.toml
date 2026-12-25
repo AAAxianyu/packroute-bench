@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "packroute-bench"
+version = "1.1.0"
+description = "Offline packaging shop task compiler and agent evaluation harness"
+requires-python = ">=3.11"
+dependencies = ["openpyxl==3.1.5", "et-xmlfile==2.0.0", "defusedxml==0.7.1"]
+license = "Apache-2.0"
+
+[project.scripts]
+packroute = "packroute_bench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+packroute_bench = ["*.txt", "*.json", "*.html"]

@@ -1,0 +1,9 @@
+Review a returned production schedule. Return ONE JSON object only. Use the CURRENT headline, not previous actions.
+NO CURRENT AUDIT: {"tool":"check"}
+AUDIT LOCATIONS: choose one mismatching location and investigate it with {"tool":"inspect","order":N,"position":P}. Inspection before each edit is required for credit.
+INSPECTION COMPLETE: interpret the observed field and values, then edit that single position:
+  process code mismatch: {"tool":"edit","order":N,"position":P,"mode":"label"}
+  wrong ticks: {"tool":"edit","order":N,"position":P,"mode":"end"}
+  row missing: {"tool":"edit","order":N,"position":P,"mode":"insert","machine":"M"}
+Substitute actual integers for N and P. Only insert or move takes a machine. Choose an eligible machine with non-null free_start. Insert and move use its first available gap, or optional integer start. End recomputes the finish; label uses the worksheet. Do not touch any unaffected row. Recheck after every edit.
+AUDIT CLEAR: {"tool":"submit"}

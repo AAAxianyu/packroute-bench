@@ -1,0 +1,40 @@
+PackRoute Bench 1.1.0
+Copyright 2026 PackRoute Bench contributors.
+
+Original software is provided under Apache-2.0, see LICENSE.
+Data and records are subject to their own terms. No model weights, private
+credentials, upstream solver files, or dependency environments are included.
+
+Masmur Tarigan (2025), Data for Flexible Packaging Scheduling, Mendeley Data,
+V1, https://doi.org/10.17632/h66hb89k6z.1
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+The six XLSX files in examples/tarigan are unmodified. The odd, even,
+first20 and last20 examples are normalized and filtered derivatives.
+Compiled tasks, schedules, plots and observations transform the workbooks
+under the stated assumptions. All shifts, outages and urgent orders are
+synthetic. The fictional Lake shop is an original CC BY 4.0 example.
+Four further synthetic workshops (松浦 review-estuary, 岚桥 review-pass,
+白沙 review-quay, 栖禾 review-plain) were written within the project as
+held-out material for the 1.1 field studies. They and the run records that
+use them are not included in this repository. None of the workshops
+describes a real factory or real customers.
+These transformations do not imply the data author's endorsement.
+
+Additional modeling context comes from Hopalı (2026), Mendeley Data, V1,
+https://doi.org/10.17632/32w9p7pj9r.1. No upstream schedules or code are bundled.
+See docs/data-card.md for boundaries, source classification and changes.
+
+Offline inferences used mlx-community/Qwen3-4B-Instruct-2507-4bit, revision
+50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b, with MLX-LM 0.32.2. The model is
+released under Apache-2.0, which does not restrict redistribution of its
+outputs; the model outputs in this repository are published on that basis.
+Script controls, the external JSONL client example and the contention
+scripts are deterministic programs, not model outputs, and are labelled as such.
+Development was assisted by OpenAI Codex (1.0, 1.1 implementation) and
+Anthropic Claude (independent check of the 1.1 B/C records; design,
+registration and runs of the machine-naming sensitivity experiment; 1.1
+documentation, cold-start acceptance, packaging and preparation of this
+public repository). No research record was recomputed, rewritten or
+deleted in that work.
+Third-party licenses remain with their respective packages. The mk01 file
+is obtained separately under CC BY-SA 4.0 and is absent from this release.

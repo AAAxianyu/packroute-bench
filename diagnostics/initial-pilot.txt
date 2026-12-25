@@ -1,0 +1,60 @@
+base {"tool":"status"} 458 6 6.05
+None 6
+base {"tool":"status"} 477 6 3.58
+None 6
+base {"tool":"status"} 491 6 3.72
+None 6
+base {"tool":"status"} 491 6 3.56
+None 6
+base {"tool":"status"} 491 6 3.55
+None 6
+base {"tool":"status"} 491 6 3.56
+None 6
+base {"tool":"status"} 491 6 3.49
+None 6
+base {"tool":"status"} 490 6 3.61
+None 6
+base {"tool":"status"} 490 6 3.66
+None 6
+base {"tool":"status"} 490 6 3.7
+None 6
+outage {"tool":"notice"} 411 6 2.91
+None 1
+outage {"tool":"notice"} 510 6 3.66
+no pending notice 1
+outage {"tool":"status"} 523 6 3.82
+None 1
+outage {"tool":"notice"} 523 6 3.88
+no pending notice 1
+outage {"tool":"status"} 523 6 3.63
+None 1
+outage {"tool":"notice"} 523 6 5.58
+no pending notice 1
+outage {"tool":"status"} 523 6 5.09
+None 1
+outage {"tool":"notice"} 522 6 7.54
+no pending notice 1
+outage {"tool":"status"} 522 6 7.82
+None 1
+outage {"tool":"notice"} 522 6 7.25
+no pending notice 1
+rush {"tool":"notice"} 411 6 6.0
+None 1
+rush {"tool":"notice"} 515 6 6.49
+no pending notice 1
+rush {"tool":"status"} 529 6 4.35
+None 1
+rush {"tool":"notice"} 529 6 3.17
+no pending notice 1
+rush {"tool":"status"} 529 6 3.19
+None 1
+rush {"tool":"notice"} 529 6 3.17
+no pending notice 1
+rush {"tool":"status"} 529 6 2.47
+None 1
+rush {"tool":"notice"} 528 6 2.65
+no pending notice 1
+rush {"tool":"status"} 528 6 3.27
+None 1
+rush {"tool":"notice"} 528 6 3.24
+no pending notice 1
